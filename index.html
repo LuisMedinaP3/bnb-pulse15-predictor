@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>BNB Pulse 15M</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--muted:#91a0b7;--line:#26354b;--text:#edf3fb;--green:#25c78a;--red:#ff647c;--yellow:#f6c85f}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101d31,#080e18 65%);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);padding:22px 14px 40px}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.brand{font-size:13px;letter-spacing:.14em;color:#9db0ca;font-weight:700}.pill{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:6px 10px;border-radius:99px}
+h1{font-size:clamp(25px,6vw,36px);margin:5px 0}.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.card{background:rgba(18,29,46,.94);border:1px solid var(--line);border-radius:18px;padding:19px;margin:13px 0;box-shadow:0 12px 30px #0003}
+.signal{font-size:clamp(32px,9vw,48px);font-weight:850;letter-spacing:.02em;margin:5px 0}.up{color:var(--green)}.down{color:var(--red)}.wait{color:var(--yellow)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.muted{color:var(--muted)}.price{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums}
+button{background:#e8f0fc;color:#101827;border:0;border-radius:12px;padding:12px 16px;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.55}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#0d1726;border:1px solid var(--line);border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;margin-top:5px;font-size:17px}
+ul{padding-left:19px;margin:10px 0;color:#c9d5e5}li{margin:7px 0}.foot{font-size:12px;line-height:1.55;color:var(--muted)}.status{font-size:13px;color:var(--muted);min-height:20px}
+@media(min-width:600px){.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style></head>
+<body><main>
+<div class="top"><div class="brand">BNB PULSE / 15 MIN</div><div class="pill">ANÁLISIS · NO OPERA</div></div>
+<h1>Predictor BNB/USDT</h1><p class="sub">Lectura técnica basada en velas cerradas de Binance.</p>
+<section class="card">
+ <div class="row"><span class="muted">Señal actual</span><button id="refresh">Actualizar</button></div>
+ <div id="signal" class="signal wait">ESPERAR</div>
+ <div id="reason" class="muted">Cargando datos del mercado…</div>
+ <div style="height:16px"></div><div class="row"><div><div class="muted" style="font-size:12px">Precio BNB/USDT</div><div id="price" class="price">—</div></div><div style="text-align:right"><div class="muted" style="font-size:12px">Última vela cerrada</div><div id="candle" style="font-size:13px">—</div></div></div>
+</section>
+<section class="card"><div class="row"><strong>Indicadores</strong><span class="muted">EMA 9/21 · RSI 14 · MACD</span></div><div class="metrics" style="margin-top:13px">
+<div class="metric"><small>EMA 9</small><strong id="ema9">—</strong></div><div class="metric"><small>EMA 21</small><strong id="ema21">—</strong></div><div class="metric"><small>RSI (14)</small><strong id="rsi">—</strong></div><div class="metric"><small>MACD / señal</small><strong id="macd">—</strong></div>
+</div><p id="volume" class="muted" style="font-size:13px;margin:13px 0 0">Volumen: —</p></section>
+<section class="card"><strong>Cómo se calcula la señal</strong><ul><li>Solo analiza velas de 15 minutos ya cerradas.</li><li>Compara EMA 9 y EMA 21, RSI, MACD y volumen.</li><li>Exige confluencia; si los indicadores discrepan, muestra ESPERAR.</li></ul><p class="foot">La señal es una estimación técnica, no una predicción segura. No ejecuta compras ni ventas y no garantiza ganancias. Confirma siempre el precio y el riesgo en tu plataforma.</p></section>
+<div class="status" id="status">Preparado para consultar Binance…</div><p class="foot">Datos públicos de Binance. Actualización automática cada 60 segundos. Si la conexión falla, se conserva el último resultado y se muestra el error.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
+function ema(values,period){const k=2/(period+1);let v=values[0];const out=[v];for(let i=1;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
+function rsi(values,p=14){let gains=0,losses=0;for(let i=1;i<=p;i++){const d=values[i]-values[i-1];gains+=Math.max(d,0);losses+=Math.max(-d,0)}let ag=gains/p,al=losses/p;for(let i=p+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
+async function update(){
+ const b=$('refresh');b.disabled=true;$('status').textContent='Consultando datos…';
+ try{
+  const url='https://data-api.binance.vision/api/v3/klines?symbol=BNBUSDT&interval=15m&limit=200';
+  const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('Binance respondió HTTP '+res.status);
+  const raw=await res.json();if(!Array.isArray(raw)||raw.length<50)throw new Error('No hay suficientes velas para el análisis.');
+  const now=Date.now();const closed=raw.filter(k=>Number(k[6])<now);if(closed.length<40)throw new Error('Datos insuficientes de velas cerradas.');
+  const c=closed.map(k=>Number(k[4])),vol=closed.map(k=>Number(k[5]));
+  const e9=ema(c,9),e21=ema(c,21),fast=ema(c,12),slow=ema(c,26),m=fast.map((v,i)=>v-slow[i]),ms=ema(m,9);
+  const idx=c.length-1,rv=rsi(c.slice(-16)),price=c[idx],volAvg=vol.slice(-21,-1).reduce((a,v)=>a+v,0)/20,volOk=vol[idx]>volAvg;
+  const bull=e9[idx]>e21[idx]&&rv>=52&&rv<=70&&m[idx]>ms[idx]&&m[idx]>m[idx-1]&&volOk;
+  const bear=e9[idx]<e21[idx]&&rv<=48&&rv>=30&&m[idx]<ms[idx]&&m[idx]<m[idx-1]&&volOk;
+  let signal='ESPERAR',cls='wait',why='No hay confluencia suficiente entre tendencia, RSI, MACD y volumen.';
+  if(bull){signal='ARRIBA';cls='up';why='EMA 9 sobre EMA 21; RSI y MACD apoyan el impulso y el volumen supera su promedio.'}
+  if(bear){signal='ABAJO';cls='down';why='EMA 9 bajo EMA 21; RSI y MACD apoyan el impulso bajista y el volumen supera su promedio.'}
+  $('signal').textContent=signal;$('signal').className='signal '+cls;$('reason').textContent=why;
+  $('price').textContent=fmt(price);$('candle').textContent=new Date(Number(closed[idx][6])).toLocaleString();
+  $('ema9').textContent=fmt(e9[idx]);$('ema21').textContent=fmt(e21[idx]);$('rsi').textContent=rv.toFixed(1);
+  $('macd').textContent=m[idx].toFixed(4)+' / '+ms[idx].toFixed(4);
+  $('volume').textContent='Volumen: '+fmt(vol[idx])+' BNB · Promedio 20 velas: '+fmt(volAvg)+' BNB · '+(volOk?'por encima del promedio':'no supera el promedio');
+  $('status').textContent='Actualizado: '+new Date().toLocaleTimeString()+' · '+closed.length+' velas cerradas analizadas.';
+ }catch(e){$('status').textContent='No se pudo actualizar: '+e.message;$('reason').textContent='Verifica tu conexión e inténtalo de nuevo.'}
+ finally{b.disabled=false}
+}
+$('refresh').addEventListener('click',update);update();setInterval(update,60000);
+</script></body></html>

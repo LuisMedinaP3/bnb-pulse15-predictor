@@ -14,6 +14,8 @@ h1{font-size:clamp(25px,6vw,36px);margin:5px 0}.sub{color:var(--muted);margin:0 
 button{background:#e8f0fc;color:#101827;border:0;border-radius:12px;padding:12px 16px;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.55}
 .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#0d1726;border:1px solid var(--line);border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;margin-top:5px;font-size:17px}
 ul{padding-left:19px;margin:10px 0;color:#c9d5e5}li{margin:7px 0}.foot{font-size:12px;line-height:1.55;color:var(--muted)}.status{font-size:13px;color:var(--muted);min-height:20px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}.stat{background:#0d1726;border:1px solid var(--line);border-radius:12px;padding:11px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;font-size:20px;margin-top:4px}
+.history{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}.history th,.history td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line);white-space:nowrap}.history th{color:var(--muted);font-weight:600}.history-wrap{overflow-x:auto}.tag{font-weight:750}.empty{color:var(--muted);font-size:13px;padding:12px 0}
 @media(min-width:600px){.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style></head>
 <body><main>
@@ -23,26 +25,68 @@ ul{padding-left:19px;margin:10px 0;color:#c9d5e5}li{margin:7px 0}.foot{font-size
  <div class="row"><span class="muted">Señal actual</span><button id="refresh">Actualizar</button></div>
  <div id="signal" class="signal wait">ESPERAR</div>
  <div id="reason" class="muted">Cargando datos del mercado…</div>
- <div style="height:16px"></div><div class="row"><div><div class="muted" style="font-size:12px">Precio BNB/USDT</div><div id="price" class="price">—</div></div><div style="text-align:right"><div class="muted" style="font-size:12px">Última vela cerrada</div><div id="candle" style="font-size:13px">—</div></div></div>
+ <div style="height:16px"></div><div class="row"><div><div class="muted" style="font-size:12px">Cierre BNB/USDT de referencia</div><div id="price" class="price">—</div></div><div style="text-align:right"><div class="muted" style="font-size:12px">Última vela cerrada</div><div id="candle" style="font-size:13px">—</div></div></div>
 </section>
 <section class="card"><div class="row"><strong>Indicadores</strong><span class="muted">EMA 9/21 · RSI 14 · MACD</span></div><div class="metrics" style="margin-top:13px">
 <div class="metric"><small>EMA 9</small><strong id="ema9">—</strong></div><div class="metric"><small>EMA 21</small><strong id="ema21">—</strong></div><div class="metric"><small>RSI (14)</small><strong id="rsi">—</strong></div><div class="metric"><small>MACD / señal</small><strong id="macd">—</strong></div>
 </div><p id="volume" class="muted" style="font-size:13px;margin:13px 0 0">Volumen: —</p></section>
-<section class="card"><strong>Cómo se calcula la señal</strong><ul><li>Solo analiza velas de 15 minutos ya cerradas.</li><li>Compara EMA 9 y EMA 21, RSI, MACD y volumen.</li><li>Exige confluencia; si los indicadores discrepan, muestra ESPERAR.</li></ul><p class="foot">La señal es una estimación técnica, no una predicción segura. No ejecuta compras ni ventas y no garantiza ganancias. Confirma siempre el precio y el riesgo en tu plataforma.</p></section>
-<div class="status" id="status">Preparado para consultar Binance…</div><p class="foot">Datos públicos de Binance. Actualización automática cada 60 segundos. Si la conexión falla, se conserva el último resultado y se muestra el error.</p>
+<section class="card">
+ <div class="row"><strong>Historial y resultados</strong><span class="muted" id="history-count">0 señales</span></div>
+ <div class="stats">
+  <div class="stat"><small>Evaluadas</small><strong id="evaluated">0</strong></div>
+  <div class="stat"><small>Aciertos</small><strong id="wins" class="up">0</strong></div>
+  <div class="stat"><small>Fallos</small><strong id="losses" class="down">0</strong></div>
+ </div>
+ <p class="foot">Cada señal ARRIBA/ABAJO se guarda con el cierre de la vela que la generó. Se evalúa usando el cierre de la siguiente vela de 15 minutos: ARRIBA acierta si sube; ABAJO acierta si baja. ESPERAR no entra en las estadísticas.</p>
+ <div id="history-empty" class="empty">Todavía no hay señales guardadas. Se registran automáticamente cuando aparezca ARRIBA o ABAJO.</div>
+ <div class="history-wrap"><table class="history" id="history-table" hidden><thead><tr><th>Señal</th><th>Hora</th><th>Entrada</th><th>Resultado</th><th>Cierre sig.</th></tr></thead><tbody id="history-body"></tbody></table></div>
+ <p class="foot">El historial se guarda solo en este navegador/dispositivo mediante almacenamiento local. No se sincroniza con otros dispositivos. No borres los datos del sitio si quieres conservarlo.</p>
+</section>
+<section class="card"><strong>Cómo se calcula la señal</strong><ul><li>Solo analiza velas de 15 minutos ya cerradas.</li><li>Compara EMA 9 y EMA 21, RSI, MACD y volumen.</li><li>Exige confluencia; si los indicadores discrepan, muestra ESPERAR.</li></ul><p class="foot">La señal es una estimación técnica experimental, no una predicción segura. El historial sirve para medir resultados observados, no garantiza resultados futuros. No ejecuta compras ni ventas.</p></section>
+<div class="status" id="status">Preparado para consultar Binance…</div><p class="foot">Datos públicos de Binance. Actualización automática cada 60 segundos. Si falla la conexión, el último resultado permanece visible y se indica el error; revisa la hora de actualización antes de usarlo.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const STORE_KEY='bnbPulse15HistoryV1';
 const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
 function ema(values,period){const k=2/(period+1);let v=values[0];const out=[v];for(let i=1;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
 function rsi(values,p=14){let gains=0,losses=0;for(let i=1;i<=p;i++){const d=values[i]-values[i-1];gains+=Math.max(d,0);losses+=Math.max(-d,0)}let ag=gains/p,al=losses/p;for(let i=p+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
+function loadHistory(){try{const x=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+let history=loadHistory();
+function saveHistory(){try{localStorage.setItem(STORE_KEY,JSON.stringify(history.slice(-200)))}catch(e){$('status').textContent='Aviso: el navegador no permitió guardar el historial local.'}}
+function renderHistory(){
+ const evaluated=history.filter(x=>x.result==='ACIERTO'||x.result==='FALLO');
+ const wins=evaluated.filter(x=>x.result==='ACIERTO').length,losses=evaluated.filter(x=>x.result==='FALLO').length;
+ $('history-count').textContent=history.length+' señales';$('evaluated').textContent=evaluated.length;$('wins').textContent=wins;$('losses').textContent=losses;
+ const rows=[...history].reverse();$('history-empty').hidden=rows.length>0;$('history-table').hidden=rows.length===0;
+ $('history-body').innerHTML=rows.slice(0,30).map(x=>{const cls=x.side==='ARRIBA'?'up':'down';const result=x.result==='PENDIENTE'?'Pendiente':x.result==='ACIERTO'?'Acierto':x.result==='FALLO'?'Fallo':'Empate';return '<tr><td class="tag '+cls+'">'+x.side+'</td><td>'+new Date(x.time).toLocaleString()+'</td><td>'+fmt(x.entry)+'</td><td>'+result+'</td><td>'+(x.nextClose==null?'—':fmt(x.nextClose))+'</td></tr>'}).join('');
+}
+function settleHistory(closed){
+ const byOpen=new Map(closed.map(k=>[Number(k[0]),Number(k[4])]));
+ let changed=false;
+ for(const item of history){
+  if(item.result!=='PENDIENTE')continue;
+  const nextClose=byOpen.get(item.nextOpen);
+  if(nextClose===undefined)continue;
+  item.nextClose=nextClose;
+  item.result=nextClose===item.entry?'EMPATE':((item.side==='ARRIBA'&&nextClose>item.entry)||(item.side==='ABAJO'&&nextClose<item.entry))?'ACIERTO':'FALLO';
+  item.settledAt=Date.now();changed=true;
+ }
+ if(changed){saveHistory();renderHistory()}
+}
+function recordSignal(side,entry,candleOpen,candleClose){
+ if(side==='ESPERAR'||history.some(x=>x.candleOpen===candleOpen))return;
+ history.push({side,entry,candleOpen,time:Date.now(),nextOpen:candleClose+1,result:'PENDIENTE',nextClose:null});
+ history=history.slice(-200);saveHistory();renderHistory();
+}
 async function update(){
  const b=$('refresh');b.disabled=true;$('status').textContent='Consultando datos…';
  try{
   const url='https://data-api.binance.vision/api/v3/klines?symbol=BNBUSDT&interval=15m&limit=200';
   const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('Binance respondió HTTP '+res.status);
   const raw=await res.json();if(!Array.isArray(raw)||raw.length<50)throw new Error('No hay suficientes velas para el análisis.');
-  const now=Date.now();const closed=raw.filter(k=>Number(k[6])<now);if(closed.length<40)throw new Error('Datos insuficientes de velas cerradas.');
+  const now=Date.now(),closed=raw.filter(k=>Number(k[6])<now);if(closed.length<40)throw new Error('Datos insuficientes de velas cerradas.');
+  settleHistory(closed);
   const c=closed.map(k=>Number(k[4])),vol=closed.map(k=>Number(k[5]));
   const e9=ema(c,9),e21=ema(c,21),fast=ema(c,12),slow=ema(c,26),m=fast.map((v,i)=>v-slow[i]),ms=ema(m,9);
   const idx=c.length-1,rv=rsi(c.slice(-16)),price=c[idx],volAvg=vol.slice(-21,-1).reduce((a,v)=>a+v,0)/20,volOk=vol[idx]>volAvg;
@@ -51,14 +95,16 @@ async function update(){
   let signal='ESPERAR',cls='wait',why='No hay confluencia suficiente entre tendencia, RSI, MACD y volumen.';
   if(bull){signal='ARRIBA';cls='up';why='EMA 9 sobre EMA 21; RSI y MACD apoyan el impulso y el volumen supera su promedio.'}
   if(bear){signal='ABAJO';cls='down';why='EMA 9 bajo EMA 21; RSI y MACD apoyan el impulso bajista y el volumen supera su promedio.'}
+  const candleOpen=Number(closed[idx][0]),candleClose=Number(closed[idx][6]);
+  recordSignal(signal,price,candleOpen,candleClose);
   $('signal').textContent=signal;$('signal').className='signal '+cls;$('reason').textContent=why;
-  $('price').textContent=fmt(price);$('candle').textContent=new Date(Number(closed[idx][6])).toLocaleString();
+  $('price').textContent=fmt(price);$('candle').textContent=new Date(candleClose).toLocaleString();
   $('ema9').textContent=fmt(e9[idx]);$('ema21').textContent=fmt(e21[idx]);$('rsi').textContent=rv.toFixed(1);
   $('macd').textContent=m[idx].toFixed(4)+' / '+ms[idx].toFixed(4);
   $('volume').textContent='Volumen: '+fmt(vol[idx])+' BNB · Promedio 20 velas: '+fmt(volAvg)+' BNB · '+(volOk?'por encima del promedio':'no supera el promedio');
   $('status').textContent='Actualizado: '+new Date().toLocaleTimeString()+' · '+closed.length+' velas cerradas analizadas.';
- }catch(e){$('status').textContent='No se pudo actualizar: '+e.message;$('reason').textContent='Verifica tu conexión e inténtalo de nuevo.'}
+ }catch(e){$('status').textContent='No se pudo actualizar: '+e.message+' · La señal visible puede estar desactualizada.';$('reason').textContent='No se recibieron datos nuevos. No tomes la señal visible como actual hasta actualizar correctamente.'}
  finally{b.disabled=false}
 }
-$('refresh').addEventListener('click',update);update();setInterval(update,60000);
+$('refresh').addEventListener('click',update);renderHistory();update();setInterval(update,60000);
 </script></body></html>
